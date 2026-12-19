@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mendikot — Collect the Tens</title>
+<style>
+:root{
+  --felt1:#1f7048; --felt2:#0d3b26; --gold:#f5c542; --ink:#16231c;
+  --red:#c62828; --blk:#1b1b1b; --paper:#fffdf6;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#0a2a1b;color:#f3f1e7;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;min-height:100dvh;display:flex;justify-content:center}
+#app{width:100%;max-width:880px;padding:10px 10px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+button{font:inherit;cursor:pointer}
+.btn{background:rgba(255,255,255,.1);color:#f3f1e7;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 14px;font-size:14px}
+.btn:hover{background:rgba(255,255,255,.18)}
+.btn.primary{background:var(--gold);color:#2a2000;border-color:var(--gold);font-weight:700}
+.btn.primary:hover{background:#ffd75e}
+.btn:disabled{opacity:.4;cursor:default}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:20px;letter-spacing:.3px}
+h1 small{display:block;font-size:11px;font-weight:400;opacity:.7;letter-spacing:0}
+.score{display:flex;gap:10px;align-items:center;font-size:14px}
+.score .pill{background:rgba(0,0,0,.3);border-radius:10px;padding:4px 10px;text-align:center;line-height:1.15}
+.score .pill b{display:block;font-size:20px}
+.score .pill span{font-size:11px;opacity:.75}
+.score .to{font-size:11px;opacity:.7;text-align:center}
+
+#info{display:grid;grid-template-columns:auto 1fr;gap:8px;background:rgba(0,0,0,.28);border-radius:12px;padding:8px 10px;align-items:center}
+.trumpbox{display:flex;align-items:center;gap:8px;padding-right:10px;border-right:1px solid rgba(255,255,255,.15)}
+.trumpbox .big{font-size:34px;line-height:1;width:42px;height:42px;display:grid;place-items:center;background:var(--paper);border-radius:50%;box-shadow:0 0 0 3px var(--gold)}
+.trumpbox .big.red{color:var(--red)} .trumpbox .big.blk{color:var(--blk)}
+.trumpbox .txt{font-size:12px;line-height:1.25}
+.trumpbox .txt b{font-size:14px;color:var(--gold)}
+.tens{display:flex;flex-direction:column;gap:5px;min-width:0}
+.tenrow{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap}
+.tenrow .tn{min-width:78px;font-weight:600}
+.tenrow .tr{opacity:.75;margin-left:auto;white-space:nowrap}
+.chip{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:2px 4px;font-weight:700;font-size:13px;border:1px dashed rgba(255,255,255,.28);color:rgba(255,255,255,.35)}
+.chip.got{background:var(--paper);border:1px solid var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.chip.got.red{color:var(--red)} .chip.got.blk{color:var(--blk)}
+
+.felt{background:radial-gradient(ellipse at 50% 40%,var(--felt1),var(--felt2) 75%);border-radius:18px;padding:10px 8px 12px;border:3px solid #5b3a1e;box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 6px 20px rgba(0,0,0,.4)}
+.table{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"n n n" "w c e";gap:6px}
+.table.p2{grid-template-columns:1fr;grid-template-areas:"n" "c"}
+.p2 .west,.p2 .east{display:none}
+.north{grid-area:n;display:flex;flex-direction:column;align-items:center}
+.west{grid-area:w;display:flex;flex-direction:column;align-items:center;width:52px}
+.east{grid-area:e;display:flex;flex-direction:column;align-items:center;width:52px}
+.center{grid-area:c;position:relative;min-height:clamp(180px,44vw,250px)}
+.south{display:flex;flex-direction:column;align-items:center;margin-top:6px}
+.slabel{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:rgba(0,0,0,.28);margin-bottom:4px;white-space:nowrap;transition:.2s}
+.slabel.active{background:var(--gold);color:#2a2000;box-shadow:0 0 12px rgba(245,197,66,.7)}
+.dchip{display:inline-block;background:#fff;color:#222;border-radius:50%;width:15px;height:15px;font-size:10px;line-height:15px;text-align:center;margin-left:3px;font-weight:800}
+.fan{display:flex}
+.fan-h{width:100%;justify-content:center;min-height:20px}
+.fan-v{flex-direction:column;align-items:center}
+.fan-v .card+.card{margin-top:-39px}
+.fan-v .card.mini .corner{flex-direction:row;align-items:center;gap:2px;top:2px;left:50%;transform:translateX(-50%)}
+
+/* cards */
+.card{--w:var(--cw,64px);position:relative;flex:0 0 auto;width:var(--w);height:calc(var(--w)*1.4);background:var(--paper);border-radius:calc(var(--w)*.11);border:1px solid #cfc6b0;box-shadow:0 1px 3px rgba(0,0,0,.45);user-select:none;transition:transform .12s,box-shadow .12s,opacity .12s}
+.card.red{color:var(--red)} .card.blk{color:var(--blk)}
+.corner{position:absolute;top:calc(var(--w)*.06);left:calc(var(--w)*.09);display:flex;flex-direction:column;align-items:center;line-height:1}
+.corner b{font-size:calc(var(--w)*.3);font-weight:800}
+.corner i{font-style:normal;font-size:calc(var(--w)*.28);margin-top:1px}
+.corner.br{top:auto;left:auto;right:calc(var(--w)*.09);bottom:calc(var(--w)*.06);transform:rotate(180deg)}
+.pip{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--w)*.58);opacity:.92}
+.card.ten{box-shadow:0 0 0 2px var(--gold),0 1px 4px rgba(0,0,0,.5)}
+.card.ten::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(245,197,66,.22),transparent 55%);pointer-events:none}
+.card.mini{--w:40px}
+.card.mini .pip,.card.mini .corner.br{display:none}
+.card.mini .corner b{font-size:13px} .card.mini .corner i{font-size:13px}
+.card.mini.ten{box-shadow:0 0 0 1.5px var(--gold),0 1px 3px rgba(0,0,0,.5)}
+.card.back{background:repeating-linear-gradient(45deg,#7a1f2b 0 5px,#5c1620 5px 10px);border:2px solid #f0e6d0}
+.card.back .corner,.card.back .pip{display:none}
+.card.mini.tinfo{--w:34px;margin:0}
+.hand .card{--w:var(--cw)}
+.hand .card.playable{cursor:pointer}
+.hand .card.playable:hover,.hand .card.playable:focus-visible{transform:translateY(-12px);z-index:5}
+.hand .card.dim{opacity:.42;filter:saturate(.6)}
+.hand .card.hint{transform:translateY(-14px);box-shadow:0 0 0 3px #66d9ff,0 0 16px #66d9ff}
+.hand{--cw:clamp(46px,11.4vw,74px)}
+
+/* trick area */
+.slot{position:absolute;--cw:clamp(46px,12vw,64px)}
+.slot .card{--w:var(--cw)}
+.sS{bottom:4px;left:50%;transform:translateX(-50%)}
+.sN{top:4px;left:50%;transform:translateX(-50%)}
+.sW{left:4px;top:50%;transform:translateY(-50%)}
+.sE{right:4px;top:50%;transform:translateY(-50%)}
+.slot .card.winner{box-shadow:0 0 0 3px #7CFFB2,0 0 18px #7CFFB2}
+@keyframes inS{from{transform:translateY(110px) scale(1.15);opacity:.2}}
+@keyframes inN{from{transform:translateY(-110px) scale(.8);opacity:.2}}
+@keyframes inW{from{transform:translateX(-130px) scale(.8);opacity:.2}}
+@keyframes inE{from{transform:translateX(130px) scale(.8);opacity:.2}}
+.popS{animation:inS .28s ease-out}.popN{animation:inN .28s ease-out}.popW{animation:inW .28s ease-out}.popE{animation:inE .28s ease-out}
+.center .tc{transition:transform .35s ease-in,opacity .35s ease-in}
+.center.sweep-S .tc{transform:translateY(190px) scale(.4);opacity:0}
+.center.sweep-N .tc{transform:translateY(-190px) scale(.4);opacity:0}
+.center.sweep-W .tc{transform:translateX(-260px) scale(.4);opacity:0}
+.center.sweep-E .tc{transform:translateX(260px) scale(.4);opacity:0}
+.center .hub{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:56px;opacity:.07}
+
+#status{min-height:40px;text-align:center;font-size:15px;padding:8px 12px;background:rgba(0,0,0,.28);border-radius:12px;line-height:1.3}
+#status b{color:var(--gold)}
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+dialog{border:none;border-radius:16px;background:#fbf8ee;color:#1d2a22;max-width:min(520px,94vw);padding:20px 22px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+dialog h2{margin:0 0 8px;font-size:20px}
+dialog h3{margin:14px 0 4px;font-size:15px}
+dialog p,dialog li{font-size:14px;line-height:1.45;margin:4px 0}
+dialog ul{padding-left:20px;margin:4px 0}
+dialog .row{display:flex;gap:12px;align-items:center;margin:10px 0;flex-wrap:wrap}
+dialog label{font-size:14px}
+dialog select{font:inherit;padding:4px 8px;border-radius:8px}
+dialog .btn{background:#e7e1cd;color:#222;border-color:#cbbf9d}
+dialog .btn.primary{background:#e0a912;border-color:#e0a912;color:#fff}
+.dlgfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+
+#overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+#overlay.show{display:flex}
+.modal{background:#fbf8ee;color:#1d2a22;border-radius:18px;padding:20px 22px;max-width:440px;width:100%;box-shadow:0 14px 50px rgba(0,0,0,.6);text-align:center}
+.modal h2{margin:0;font-size:24px}
+.modal .sub{color:#5b6b60;font-size:14px;margin:4px 0 12px}
+.modal .teamline{text-align:left;font-size:14px;margin:8px 0;padding:8px 10px;border-radius:10px;background:#efe9d4}
+.modal .teamline.w{background:#dff3e3;box-shadow:inset 0 0 0 2px #46a35e}
+.modal .chips{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap}
+.modal .chip{border-color:#bdb08a;color:#9a8f6c}
+.modal .chip.got{border-color:var(--gold)}
+.modal .pts{font-size:20px;font-weight:800;margin:10px 0}
+.modal .btn.primary{padding:10px 26px;font-size:16px}
+
+@media (max-width:520px){
+  h1{font-size:17px}
+  #info{grid-template-columns:1fr}
+  .trumpbox{border-right:0;border-bottom:1px solid rgba(255,255,255,.15);padding:0 0 6px}
+  .west,.east{width:46px}
+  .card.mini{--w:36px}
+  .fan-v .card+.card{margin-top:-36px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Mendikot<small>Collect the tens · trump card up</small></h1>
+    <div class="score">
+      <div class="pill"><b id="scoreA">0</b><span id="nameA">You</span></div>
+      <div class="to">first to<br><b id="target">5</b></div>
+      <div class="pill"><b id="scoreB">0</b><span id="nameB">Them</span></div>
+    </div>
+  </header>
+
+  <section id="info"></section>
+
+  <section class="felt">
+    <div id="table" class="table p4">
+      <div class="north" id="north"></div>
+      <div class="west" id="west"></div>
+      <div class="center" id="center"></div>
+      <div class="east" id="east"></div>
+    </div>
+    <div class="south" id="south"></div>
+  </section>
+
+  <div id="status"></div>
+
+  <div class="controls">
+    <button class="btn" id="hintBtn">💡 Hint</button>
+    <button class="btn" id="peekBtn">👁 Opponents' cards: on</button>
+    <button class="btn" id="rulesBtn">Rules</button>
+    <button class="btn" id="settingsBtn">New game…</button>
+    <a class="btn" href="mendikot-together.html" style="text-decoration:none">👫 Play with a partner online</a>
+  </div>
+</div>
+
+<div id="overlay"><div class="modal" id="modal"></div></div>
+
+<dialog id="rulesDlg">
+  <h2>Mendikot (Mendicoat) rules</h2>
+  <p>A trick-taking game from India. The goal: capture the <b>tens</b> (10♠ 10♥ 10♣ 10♦).</p>
+  <h3>4 players</h3>
+  <ul>
+    <li>You (South) and North are partners against East and West. Everyone gets 13 cards.</li>
+    <li>The dealer's last card is turned face up — its suit is <b>trump</b> for the round.</li>
+    <li>Play goes anticlockwise. You must follow the led suit if you can. If you can't, you may play anything, including a trump.</li>
+    <li>A trick is won by the highest trump in it, or if there is none, the highest card of the suit led (Ace high). Whoever wins the trick takes any tens in it for their side, then leads next.</li>
+  </ul>
+  <h3>2 players</h3>
+  <ul>
+    <li>Each player holds 7 cards; the rest forms a stock. The bottom card of the stock is turned face up for trump.</li>
+    <li>After each trick, the winner draws first, then the loser. Same trick rules. 26 tricks in all.</li>
+  </ul>
+  <h3>Scoring a round</h3>
+  <ul>
+    <li><b>Whitewash</b> — win every trick: 3 points</li>
+    <li><b>Mendikot</b> — capture all four tens: 2 points</li>
+    <li>Capture three tens: 1 point</li>
+    <li>Tens split 2–2: the side with more tricks scores 1 point (a tie scores nothing)</li>
+  </ul>
+  <p>First side to the target score wins the match. Gold-edged cards are the tens.</p>
+  <h3>Faces-up mode</h3>
+  <p>With "Opponents' cards" on, everyone's hand is visible, so the game becomes a puzzle of memory and planning. The computer players don't use that information — they only see their own hand and the cards already played. You can switch it off any time.</p>
+  <div class="dlgfoot"><button class="btn primary" onclick="document.getElementById('rulesDlg').close()">Got it</button></div>
+</dialog>
+
+<dialog id="setDlg">
+  <h2>New game</h2>
+  <div class="row"><b>Players:</b>
+    <label><input type="radio" name="np" value="4"> 4 (partners)</label>
+    <label><input type="radio" name="np" value="2"> 2</label>
+  </div>
+  <div class="row"><label><input type="checkbox" id="showOpp"> Show opponents' cards (faces up)</label></div>
+  <div class="row"><label>Play to <select id="tgt"><option>3</option><option>5</option><option>7</option><option>10</option></select> points</label></div>
+  <div class="dlgfoot">
+    <button class="btn" onclick="document.getElementById('setDlg').close()">Cancel</button>
+    <button class="btn primary" id="startBtn">Start</button>
+  </div>
+</dialog>
+
+<script>
+// ==ENGINE START==
+const E=(function(){
+  const SUITS=['S','H','C','D'];
+  const HAND2=7;
+  function makeDeck(){const d=[];for(const s of SUITS)for(let r=2;r<=14;r++)d.push({s,r,id:s+r});return d;}
+  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+  function teamOf(G,seat){return G.n===4?seat%2:(seat===0?0:1);}
+  function nextSeat(G,seat){return G.seats[(G.seats.indexOf(seat)+1)%G.n];}
+  function newGame(n,target){
+    return {n,target,seats:n===4?[0,1,2,3]:[0,2],scores:[0,0],dealer:n===4?3:2,round:0,phase:'idle',
+      hands:[[],[],[],[]],stock:[],played:new Set(),trick:[],tricksWon:[0,0],tens:[[],[]],turn:null,winSeat:null};
+  }
+  function deal(G){
+    const deck=shuffle(makeDeck());
+    G.hands=[[],[],[],[]];G.stock=[];G.played=new Set();G.trick=[];G.tricksWon=[0,0];G.tens=[[],[]];
+    G.winSeat=null;G.lastPlayed=null;G.res=null;G.round++;
+    if(G.n===4){
+      let seat=nextSeat(G,G.dealer),last=null;
+      for(let i=0;i<52;i++){const c=deck.pop();G.hands[seat].push(c);last=c;seat=nextSeat(G,seat);}
+      G.trumpCard=last;
+    }else{
+      for(let i=0;i<HAND2;i++)for(const s of G.seats)G.hands[s].push(deck.pop());
+      G.stock=deck;G.trumpCard=G.stock[0];
+    }
+    G.trump=G.trumpCard.s;
+    G.turn=nextSeat(G,G.dealer);
+    G.phase='play';
+  }
+  function legal(G,seat){
+    const hand=G.hands[seat];
+    if(G.trick.length===0)return hand.slice();
+    const led=G.trick[0].card.s;
+    const f=hand.filter(c=>c.s===led);
+    return f.length?f:hand.slice();
+  }
+  function beats(c,b,led,trump){
+    if(c.s===b.s)return c.r>b.r;
+    if(c.s===trump)return true;
+    return false;
+  }
+  function trickWinner(trick,trump){
+    const led=trick[0].card.s;let best=trick[0];
+    for(let i=1;i<trick.length;i++)if(beats(trick[i].card,best.card,led,trump))best=trick[i];
+    return best;
+  }
+  function play(G,seat,card){
+    const h=G.hands[seat];const i=h.findIndex(c=>c.id===card.id);
+    if(i<0)throw new Error('card not in hand');
+    h.splice(i,1);
+    G.trick.push({seat,card});G.played.add(card.id);G.lastPlayed=card.id;
+    if(G.trick.length===G.n){
+      const w=trickWinner(G.trick,G.trump);G.winSeat=w.seat;
+      const t=teamOf(G,w.seat);G.tricksWon[t]++;
+      G.trick.forEach(e=>{if(e.card.r===10)G.tens[t].push(e.card);});
+      G.turn=null;return true;
+    }
+    G.turn=nextSeat(G,seat);return false;
+  }
+  function collect(G){
+    const w=G.winSeat;G.trick=[];G.winSeat=null;
+    if(G.n===2&&G.stock.length>0){
+      const other=G.seats.find(s=>s!==w);
+      for(const s of [w,other])if(G.stock.length)G.hands[s].push(G.stock.pop());
+    }
+    G.turn=w;
+    return G.hands.every(h=>h.length===0);
+  }
+  function result(G){
+    const t=[G.tens[0].length,G.tens[1].length],tr=G.tricksWon,total=G.n===4?13:26;
+    let win=-1,pts=0,label='';
+    if(tr[0]===total){win=0;pts=3;label='Whitewash — every trick!';}
+    else if(tr[1]===total){win=1;pts=3;label='Whitewash — every trick!';}
+    else if(t[0]===4){win=0;pts=2;label='Mendikot — all four tens!';}
+    else if(t[1]===4){win=1;pts=2;label='Mendikot — all four tens!';}
+    else if(t[0]===3){win=0;pts=1;label='Three tens captured';}
+    else if(t[1]===3){win=1;pts=1;label='Three tens captured';}
+    else if(tr[0]>tr[1]){win=0;pts=1;label='Tens split 2–2 — decided on tricks';}
+    else if(tr[1]>tr[0]){win=1;pts=1;label='Tens split 2–2 — decided on tricks';}
+    else label='Tens split 2–2 and tricks level — no score';
+    return {win,pts,label,tens:t,tricks:tr.slice()};
+  }
+  function unseenHigher(G,seat,card){
+    let n=0;const hand=G.hands[seat];
+    for(let r=card.r+1;r<=14;r++){
+      const id=card.s+r;
+      if(G.played.has(id))continue;
+      if(hand.some(c=>c.id===id))continue;
+      n++;
+    }
+    return n;
+  }
+  function aiChoose(G,seat){
+    const L=legal(G,seat);
+    if(L.length===1)return L[0];
+    const trump=G.trump,hand=G.hands[seat],team=teamOf(G,seat);
+    const cnt=s=>hand.reduce((a,c)=>a+(c.s===s?1:0),0);
+    const master=c=>unseenHigher(G,seat,c)===0;
+    const dump=arr=>{
+      let best=null,bs=1e9;
+      for(const c of arr){
+        const sc=c.r+(c.s===trump?100:0)+(c.r===10?200:0)+cnt(c.s)*0.3+Math.random()*0.3;
+        if(sc<bs){bs=sc;best=c;}
+      }
+      return best;
+    };
+    if(G.trick.length===0){
+      let best=null,bs=-1e9;
+      for(const c of L){
+        let sc;const m=master(c);
+        if(c.s===trump){
+          sc=m?6:-18+(14-c.r)*0.3;
+          if(c.r===10&&!m)sc-=30;
+        }else{
+          if(m)sc=20+(c.r===10?5:0);
+          else if(c.r===10)sc=-40;
+          else sc=(14-c.r)*0.6+cnt(c.s)*0.4;
+        }
+        sc+=Math.random()*0.4;
+        if(sc>bs){bs=sc;best=c;}
+      }
+      return best;
+    }
+    const trick=G.trick,led=trick[0].card.s,cur=trickWinner(trick,trump);
+    const curTeam=teamOf(G,cur.seat),after=G.n-trick.length-1;
+    const tensIn=trick.filter(e=>e.card.r===10).length;
+    const winners=L.filter(c=>beats(c,cur.card,led,trump));
+    if(curTeam===team){
+      const pm=master(cur.card);
+      const safe=after===0||pm;
+      if(!(tensIn>0&&after>0&&!pm&&winners.length)){
+        if(safe){
+          const t=L.filter(c=>c.r===10);
+          if(t.length){t.sort((a,b)=>(a.s===trump?1:0)-(b.s===trump?1:0));return t[0];}
+        }
+        return dump(L);
+      }
+    }
+    if(winners.length){
+      const cand=winners.filter(c=>c.r!==10||after===0||master(c));
+      const canFollow=hand.some(c=>c.s===led);
+      const trumpingIn=!canFollow&&cand.length>0&&cand.every(c=>c.s===trump);
+      const want=tensIn>0||(!trumpingIn&&(after===0||cand.some(master)));
+      if(cand.length&&want){
+        cand.sort((a,b)=>a.r-b.r);
+        if(after===0)return cand[0];
+        const ms=cand.filter(master);
+        if(ms.length)return ms[0];
+        return cand[cand.length-1];
+      }
+    }
+    return dump(L);
+  }
+  return {SUITS,makeDeck,shuffle,teamOf,nextSeat,newGame,deal,legal,beats,trickWinner,play,collect,result,aiChoose,unseenHigher};
+})();
+// ==ENGINE END==
+
+(function(){
+'use strict';
+const SYM={S:'♠',H:'♥',C:'♣',D:'♦'};
+const SNAME={S:'Spades',H:'Hearts',C:'Clubs',D:'Diamonds'};
+const RL={11:'J',12:'Q',13:'K',14:'A'};
+const rl=r=>RL[r]||String(r);
+const isRed=s=>s==='H'||s==='D';
+const DIR={0:'S',1:'E',2:'N',3:'W'};
+const $=id=>document.getElementById(id);
+const SPEED=(typeof window!=='undefined'&&window.__SPEED)||1;
+const D=ms=>ms*SPEED;
+
+let S={n:4,show:true,target:5};
+try{const raw=localStorage.getItem('mendikot.settings');if(raw)S=Object.assign(S,JSON.parse(raw));}catch(e){}
+function saveS(){try{localStorage.setItem('mendikot.settings',JSON.stringify(S));}catch(e){}}
+
+let G=null,hintId=null,tok=0;
+
+function seatName(seat){
+  if(G.n===2)return seat===0?'You':'Computer';
+  return ['You','East','North · partner','West'][seat];
+}
+function teamName(t){
+  if(G.n===2)return t===0?'You':'Computer';
+  return t===0?'You & North':'West & East';
+}
+
+function cardHTML(c,cls){
+  const col=isRed(c.s)?'red':'blk';
+  const ten=c.r===10?' ten':'';
+  const sy=SYM[c.s],r=rl(c.r);
+  return `<div class="card ${col}${ten} ${cls||''}" data-id="${c.id}" role="img" aria-label="${r} of ${SNAME[c.s]}"><div class="corner"><b>${r}</b><i>${sy}</i></div><div class="pip">${sy}</div><div class="corner br"><b>${r}</b><i>${sy}</i></div></div>`;
+}
+function backHTML(cls){return `<div class="card back ${cls||''}"></div>`;}
+
+function sortHand(h){
+  const order=[G.trump,...E.SUITS.filter(s=>s!==G.trump)];
+  return h.slice().sort((a,b)=>order.indexOf(a.s)-order.indexOf(b.s)||b.r-a.r);
+}
+
+function startMatch(){
+  tok++;
+  G=E.newGame(S.n,S.target);
+  $('overlay').classList.remove('show');
+  startRound();
+}
+function startRound(){
+  tok++;hintId=null;
+  E.deal(G);
+  G.busy=false;
+  const lead=G.turn;
+  G.msg=`Round ${G.round}. Trump is <b>${SYM[G.trump]} ${SNAME[G.trump]}</b>. ${lead===0?'You lead.':seatName(lead).split(' ')[0]+' leads.'}`;
+  render();
+  tick();
+}
+
+function tick(){
+  const my=tok;
+  if(!G||G.phase!=='play')return;
+  if(G.trick.length===G.n){
+    G.busy=true;
+    const w=G.winSeat;
+    const pts=G.trick.filter(e=>e.card.r===10).map(e=>'10'+SYM[e.card.s]);
+    G.msg=`<b>${w===0?'You win':seatName(w).split(' ')[0]+' wins'}</b> the trick${pts.length?' and captures '+pts.join(' ')+'.':'.'}`;
+    render();
+    setTimeout(()=>{
+      if(my!==tok)return;
+      $('center').classList.add('sweep-'+DIR[w]);
+      setTimeout(()=>{
+        if(my!==tok)return;
+        const over=E.collect(G);
+        if(over){endRound();return;}
+        G.msg=G.turn===0?'Your lead.':`${seatName(G.turn).split(' ')[0]} leads.`;
+        render();tick();
+      },D(380));
+    },D(1250));
+    return;
+  }
+  if(G.turn!==0){
+    G.busy=true;
+    G.msg=`${seatName(G.turn).split(' ')[0]} is thinking…`;
+    render();
+    setTimeout(()=>{
+      if(my!==tok)return;
+      const seat=G.turn,c=E.aiChoose(G,seat);
+      doPlay(seat,c);
+    },D(650));
+    return;
+  }
+  G.busy=false;hintId=null;
+  const led=G.trick.length?G.trick[0].card.s:null;
+  G.msg=led?`Your turn — follow <b>${SYM[led]}</b> if you can.`:'Your turn — lead a card.';
+  render();
+}
+function doPlay(seat,card){
+  E.play(G,seat,card);
+  hintId=null;
+  render();
+  tick();
+}
+
+function endRound(){
+  const res=E.result(G);G.res=res;
+  if(res.win>=0)G.scores[res.win]+=res.pts;
+  G.phase='roundEnd';
+  render();
+  const mx=Math.max(...G.scores);
+  const matchOver=mx>=G.target&&G.scores[0]!==G.scores[1];
+  showRoundEnd(res,matchOver);
+}
+function chipsHTML(cards){
+  return E.SUITS.map(s=>{
+    const got=cards.some(c=>c.s===s);
+    return `<span class="chip ${got?'got':''} ${isRed(s)?'red':'blk'}">10${SYM[s]}</span>`;
+  }).join('');
+}
+function showRoundEnd(res,matchOver){
+  let title,sub=res.label;
+  if(res.win===0)title=G.n===4?'Your side wins the round!':'You win the round!';
+  else if(res.win===1)title=G.n===4?'West & East win the round':'Computer wins the round';
+  else title='Round drawn';
+  if(matchOver){
+    const youWin=G.scores[0]>G.scores[1];
+    title=youWin?'🏆 You win the match!':'Match lost';
+  }
+  const line=t=>`<div class="teamline ${res.win===t?'w':''}"><b>${teamName(t)}</b> — ${res.tens[t]} ten${res.tens[t]===1?'':'s'}, ${res.tricks[t]} tricks<div class="chips">${chipsHTML(G.tens[t])}</div></div>`;
+  $('modal').innerHTML=`<h2>${title}</h2><div class="sub">${sub}</div>${line(0)}${line(1)}
+    <div class="pts">${res.win>=0?'+'+res.pts+' point'+(res.pts>1?'s':'')+' to '+teamName(res.win):'No points'}</div>
+    <div class="sub">Match: ${teamName(0)} <b>${G.scores[0]}</b> – <b>${G.scores[1]}</b> ${teamName(1)} (first to ${G.target})</div>
+    <button class="btn primary" id="nextBtn">${matchOver?'Play again':'Next round'}</button>`;
+  $('overlay').classList.add('show');
+  $('nextBtn').onclick=()=>{
+    $('overlay').classList.remove('show');
+    if(matchOver)startMatch();
+    else{G.dealer=E.nextSeat(G,G.dealer);startRound();}
+  };
+}
+
+function seatBlock(seat,kind){
+  const hand=sortHand(G.hands[seat]);
+  const cards=hand.map(c=>S.show?cardHTML(c,'mini'):backHTML('mini')).join('');
+  const act=G.turn===seat&&G.phase==='play'?'active':'';
+  const d=G.dealer===seat?'<span class="dchip" title="Dealer">D</span>':'';
+  return `<div class="slabel ${act}">${seatName(seat)}${d}</div><div class="fan ${kind==='v'?'fan-v':'fan-h'}">${cards}</div>`;
+}
+
+function render(){
+  if(!G)return;
+  $('table').className='table p'+G.n;
+  $('scoreA').textContent=G.scores[0];$('scoreB').textContent=G.scores[1];
+  $('nameA').textContent=teamName(0);$('nameB').textContent=teamName(1);
+  $('target').textContent=G.target;
+  $('peekBtn').textContent="👁 Opponents' cards: "+(S.show?'on':'off');
+
+  // info bar
+  const tc=G.trumpCard,col=isRed(G.trump)?'red':'blk';
+  const stockTxt=G.n===2?`<br>Stock: <b>${G.stock.length}</b> card${G.stock.length===1?'':'s'}`:'';
+  const tcNote=G.n===4?"dealer's last card":(G.stock.length>0?'bottom of stock':'already drawn');
+  let tens='';
+  for(const t of [0,1]){
+    tens+=`<div class="tenrow"><span class="tn">${teamName(t)}</span>${E.SUITS.map(s=>{const got=G.tens[t].some(c=>c.s===s);return `<span class="chip ${got?'got':''} ${isRed(s)?'red':'blk'}">10${SYM[s]}</span>`;}).join('')}<span class="tr">Tricks: <b>${G.tricksWon[t]}</b></span></div>`;
+  }
+  $('info').innerHTML=`<div class="trumpbox"><div class="big ${col}" title="Trump suit">${SYM[G.trump]}</div><div class="txt">Trump<br><b>${SNAME[G.trump]}</b>${stockTxt}</div>${cardHTML(tc,'mini tinfo')}<div class="txt" style="opacity:.7;font-size:10px;max-width:56px">${tcNote}</div></div><div class="tens">${tens}</div>`;
+
+  // seats
+  const north=G.n===4?2:2;
+  $('north').innerHTML=seatBlock(north,'h');
+  if(G.n===4){$('west').innerHTML=seatBlock(3,'v');$('east').innerHTML=seatBlock(1,'v');}
+  else{$('west').innerHTML='';$('east').innerHTML='';}
+
+  // centre
+  const slots={S:'',E:'',N:'',W:''};
+  G.trick.forEach(e=>{
+    const d=DIR[e.seat];
+    const pop=e.card.id===G.lastPlayed&&G.trick.length<=G.n?' pop'+d:'';
+    const win=G.winSeat===e.seat?' winner':'';
+    slots[d]=cardHTML(e.card,'tc'+pop+win);
+  });
+  const cen=$('center');
+  cen.className='center';
+  cen.innerHTML=`<div class="hub">${SYM[G.trump]}</div><div class="slot sN">${slots.N}</div><div class="slot sW">${slots.W}</div><div class="slot sE">${slots.E}</div><div class="slot sS">${slots.S}</div>`;
+
+  // south
+  const myTurn=G.turn===0&&G.phase==='play'&&!G.busy;
+  const lg=myTurn?E.legal(G,0).map(c=>c.id):[];
+  const hand=sortHand(G.hands[0]);
+  const hh=hand.map(c=>{
+    let cls='';
+    if(myTurn)cls=lg.includes(c.id)?'playable':'dim';
+    if(c.id===hintId)cls+=' hint';
+    return cardHTML(c,cls).replace('<div class="card','<div tabindex="'+(myTurn&&lg.includes(c.id)?0:-1)+'" class="card');
+  }).join('');
+  const act=myTurn?'active':'';
+  const dd=G.dealer===0?'<span class="dchip" title="Dealer">D</span>':'';
+  $('south').innerHTML=`<div class="slabel ${act}">You${dd}</div><div class="fan fan-h hand big" id="hand">${hh}</div>`;
+
+  $('status').innerHTML=G.msg||'';
+  $('hintBtn').disabled=!myTurn;
+  layoutFans();
+}
+
+function layoutFans(){
+  document.querySelectorAll('.fan-h').forEach(f=>{
+    const cs=f.children,n=cs.length;
+    if(n<1)return;
+    const cw=cs[0].offsetWidth;
+    cs[0].style.marginLeft='0px';
+    if(n<2||!cw)return;
+    const avail=f.clientWidth;
+    const maxVis=f.classList.contains('big')?cw*0.7:cw*0.85;
+    const vis=Math.min(maxVis,(avail-cw)/(n-1));
+    for(let i=1;i<n;i++)cs[i].style.marginLeft=(vis-cw)+'px';
+  });
+}
+window.addEventListener('resize',layoutFans);
+
+function onHandClick(ev){
+  const el=ev.target.closest('.card.playable');
+  if(!el||!G||G.busy||G.turn!==0||G.phase!=='play')return;
+  const id=el.dataset.id;
+  const c=G.hands[0].find(x=>x.id===id);
+  if(!c||!E.legal(G,0).some(x=>x.id===id))return;
+  G.busy=true;
+  doPlay(0,c);
+}
+$('south').addEventListener('click',onHandClick);
+$('south').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();onHandClick(ev);}});
+
+$('hintBtn').onclick=()=>{
+  if(!G||G.turn!==0||G.busy)return;
+  hintId=E.aiChoose(G,0).id;render();
+};
+$('peekBtn').onclick=()=>{S.show=!S.show;saveS();render();};
+$('rulesBtn').onclick=()=>$('rulesDlg').showModal();
+$('settingsBtn').onclick=()=>{
+  document.querySelectorAll('input[name=np]').forEach(r=>r.checked=(+r.value===S.n));
+  $('showOpp').checked=S.show;$('tgt').value=String(S.target);
+  $('setDlg').showModal();
+};
+$('startBtn').onclick=()=>{
+  const r=document.querySelector('input[name=np]:checked');
+  S.n=r?+r.value:4;S.show=$('showOpp').checked;S.target=+$('tgt').value;saveS();
+  $('setDlg').close();startMatch();
+};
+
+window.__mendikot={get G(){return G;},render,startMatch};
+startMatch();
+})();
+</script>
+</body>
+</html>
