@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mendikot — Collect the Tens</title>
 <style>
@@ -161,6 +162,38 @@ dialog .btn.primary{background:#e0a912;border-color:#e0a912;color:#fff}
 .modal .pts{font-size:20px;font-weight:800;margin:10px 0}
 .modal .btn.primary{padding:10px 26px;font-size:16px}
 
+
+/* trump wheel */
+#wheelWrap{position:fixed;inset:0;background:rgba(4,18,11,.9);display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;z-index:60;padding:16px}
+#wheelWrap.show{display:flex}
+.wheelbox{position:relative;--WS:min(66vw,280px);width:var(--WS);height:var(--WS)}
+.wptr{position:absolute;top:-16px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:30px solid var(--gold);z-index:3;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
+.disc{position:absolute;inset:0;border-radius:50%;border:7px solid var(--gold);box-shadow:0 0 40px rgba(245,197,66,.45),inset 0 0 30px rgba(0,0,0,.5);background:conic-gradient(from -45deg,#1b1b1b 0 90deg,#b71c1c 90deg 180deg,#1b1b1b 180deg 270deg,#b71c1c 270deg 360deg)}
+.disc span{position:absolute;left:50%;top:50%;font-size:calc(var(--WS)*.17);color:#fff;line-height:1;transform:translate(-50%,-50%) rotate(var(--a)) translateY(calc(var(--WS)*-.31)) rotate(calc(var(--a)*-1))}
+.hubc{position:absolute;left:50%;top:50%;width:18%;height:18%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffe08a,#c9971c);display:grid;place-items:center;font-weight:900;color:#3a2a00;z-index:2;font-size:calc(var(--WS)*.09)}
+.spinning .disc{animation:wspin .45s linear infinite}
+@keyframes wspin{to{transform:rotate(360deg)}}
+#wheelMsg{text-align:center;font-size:19px;line-height:1.5;min-height:60px}
+#wheelMsg b{color:var(--gold)}
+.tsuit{font-size:44px;line-height:1;color:#e6efff}.tsuit.red{color:#ff4d5e}
+#wheelWrap.landed .wheelbox{animation:wglow 1s ease-out}
+@keyframes wglow{0%{filter:brightness(1)}40%{filter:brightness(1.6) drop-shadow(0 0 30px #f5c542)}100%{filter:brightness(1)}}
+/* ten-capture celebration */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:45;overflow:hidden}
+.fxp{position:absolute;left:50%;top:46%;font-size:var(--fs,32px);line-height:1;text-shadow:0 0 12px currentColor;opacity:0;animation:fxburst var(--dur,2s) cubic-bezier(.15,.8,.3,1) forwards}
+@keyframes fxburst{0%{transform:translate(-50%,-50%) scale(.2) rotate(0);opacity:0}12%{opacity:1}70%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1) rotate(var(--rot));opacity:0}}
+.fxp.rain{top:-8vh;left:var(--lx);animation:fxrain var(--dur,2.4s) linear forwards}
+@keyframes fxrain{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translateY(115vh) rotate(var(--rot));opacity:.9}}
+.fxp.sad{color:#9fb0a6!important;text-shadow:none;animation-name:fxsad}
+@keyframes fxsad{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}15%{opacity:.8}100%{transform:translate(calc(-50% + var(--dx)*.4),calc(-50% + 40vh)) scale(.9);opacity:0}}
+.fxbig{position:absolute;left:50%;top:44%;text-align:center;animation:fxpop 2.6s ease-out forwards}
+.fxbig span{font-size:min(34vmin,220px);line-height:1;margin:0 8px;display:inline-block;text-shadow:0 0 40px currentColor}
+.fxbig .r{color:#ff4d5e}.fxbig .b{color:#e6efff}
+.fxbig.theirs span{font-size:min(15vmin,100px);color:#9fb0a6;text-shadow:none}
+.fxt{font-size:clamp(18px,5vw,30px);font-weight:800;color:#ffe08a;text-shadow:0 2px 12px #000;margin-top:4px;white-space:nowrap}
+.fxbig.theirs .fxt{color:#cfd8d3}
+@keyframes fxpop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}15%{transform:translate(-50%,-50%) scale(1.15);opacity:1}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.05);opacity:0}}
+
 @media (max-width:520px){
   h1.t{font-size:17px}
   #info{grid-template-columns:1fr}
@@ -189,6 +222,7 @@ dialog .btn.primary{background:#e0a912;border-color:#e0a912;color:#fff}
         <label><input type="radio" name="smode" value="4"> 4 players (you + computer partner vs 2 computers)</label>
       </div>
       <div class="row"><label>Play to <select id="stgt"><option>3</option><option selected>5</option><option>7</option><option>10</option></select> points</label></div>
+      <div class="row"><label>Computer in the 2-player game: <select id="sdiff"><option value="hard" selected>Very hard</option><option value="normal">Normal</option></select></label></div>
       <button class="btn primary" id="soloBtn">Start game</button>
     </div>
 
@@ -213,6 +247,11 @@ dialog .btn.primary{background:#e0a912;border-color:#e0a912;color:#fff}
       <button class="btn primary" id="joinBtn">Join</button>
     </div>
     <div id="lobbyMsg"></div>
+    <div class="panel">
+      <h2>Preview the effects</h2>
+      <div class="row"><button class="btn" id="pvWheel">🎡 Trump wheel</button><button class="btn" id="pvTen">🃏 Win a 10</button></div>
+      <div class="small">Version 4 — trump wheel &amp; 10-capture effects. If you don't see "Preview the effects" on this page, your browser is showing an old copy.</div>
+    </div>
     <div class="small">Online play connects directly phone-to-phone (WebRTC) through a free public matchmaking service, so nothing is stored anywhere. Both of you need internet; if it won't connect on mobile data, try the same Wi-Fi.</div>
   </div>
 
@@ -246,6 +285,8 @@ dialog .btn.primary{background:#e0a912;border-color:#e0a912;color:#fff}
 </div>
 
 <div id="overlay"><div class="modal" id="modal"></div></div>
+<div id="wheelWrap"><div class="wheelbox"><div class="wptr"></div><div class="disc" id="disc"><span style="--a:0deg">♠</span><span style="--a:90deg">♥</span><span style="--a:180deg">♣</span><span style="--a:270deg">♦</span></div><div class="hubc">?</div></div><div id="wheelMsg"></div></div>
+<div id="fx"></div>
 
 <dialog id="rulesDlg">
   <h2>Mendikot rules (hidden trump)</h2>
@@ -263,7 +304,7 @@ dialog .btn.primary{background:#e0a912;border-color:#e0a912;color:#fff}
   <h3>The hidden trump</h3>
   <ul>
     <li>Until it is opened there is no trump: the highest card of the suit led wins.</li>
-    <li>If you have <b>no card of the suit led</b>, you may press <b>Open trump card</b>. The trump card turns face up, its suit is trump from now on (including this trick, so you can trump straight away), and it joins its owner's playable cards. Or you can just discard and keep it hidden.</li>
+    <li>The moment a player has <b>no card of the suit led</b>, the trump card is opened automatically — a wheel spins to reveal its suit. That suit is trump from then on (including this trick, so that player can trump straight away), and the card joins its owner's playable cards.</li>
     <li>If it's still hidden when its owner has nothing else left to play, it opens automatically.</li>
     <li>Once open, the highest trump in a trick wins it; otherwise the highest of the suit led (Ace high). The winner captures any tens in the trick and leads next.</li>
   </ul>
@@ -295,13 +336,13 @@ const E=(function(){
   function newGame(n,target){
     return {n,target,seats:n===4?[0,1,2,3]:[0,2],scores:[0,0],dealer:n===4?3:2,round:0,phase:'idle',
       hands:[[],[],[],[]],stacks:[[],[],[],[]],played:new Set(),trick:[],tricksWon:[0,0],tens:[[],[]],turn:null,winSeat:null,
-      revealed:false,revealedBy:null,trumpHeld:false,note:null,sweep:false,matchOver:false,flipped:[]};
+      revealed:false,revealedBy:null,trumpHeld:false,note:null,sweep:false,matchOver:false,flipped:[],spin:null};
   }
   function deal(G){
     const deck=shuffle(makeDeck());
     G.hands=[[],[],[],[]];G.stacks=[[],[],[],[]];G.played=new Set();G.trick=[];G.tricksWon=[0,0];G.tens=[[],[]];
     G.winSeat=null;G.lastPlayed=null;G.res=null;G.note=null;G.sweep=false;G.matchOver=false;G.flipped=[];
-    G.revealed=false;G.revealedBy=null;G.trumpHeld=false;G.round++;
+    G.revealed=false;G.revealedBy=null;G.trumpHeld=false;G.spin=null;G.round++;
     if(G.n===4){
       let seat=nextSeat(G,G.dealer),last=null;
       for(let i=0;i<52;i++){const c=deck.pop();G.hands[seat].push(c);last=c;seat=nextSeat(G,seat);}
@@ -405,12 +446,55 @@ const E=(function(){
     for(let r=card.r+1;r<=14;r++)if(!known.has(card.s+r))n++;
     return n;
   }
-  function aiWantsCall(G,seat){
-    const trick=G.trick,cur=trickWinner(trick,null);
-    const opp=teamOf(G,cur.seat)!==teamOf(G,seat);
-    const tensIn=trick.filter(e=>e.card.r===10).length;
-    if(!opp)return false;
-    return tensIn>0||Math.random()<0.35;
+  /* ---- "very hard" 2-player AI: Monte-Carlo search over the unknown face-down cards ----
+     It sees exactly what a human sees (face-up cards, played cards). The face-down cards
+     (including the hidden trump) are guessed many times; for each guess every legal move is
+     played out to the end of the round and scored. The move with the best average wins. */
+  function cloneSim(G,assign){
+    const G2={n:G.n,seats:G.seats,dealer:G.dealer,phase:'play',revealed:G.revealed,revealedBy:G.revealedBy,
+      trump:G.trump,trumpCard:G.trumpCard,trumpHeld:false,played:new Set(G.played),trick:G.trick.slice(),
+      tricksWon:G.tricksWon.slice(),tens:[G.tens[0].slice(),G.tens[1].slice()],turn:G.turn,winSeat:G.winSeat,
+      note:null,flipped:[],spin:null,hands:[[],[],[],[]],stacks:[[],[],[],[]]};
+    let j=0;
+    for(const s of G.seats){
+      G2.stacks[s]=G.stacks[s].map(st=>{
+        let down=null;
+        if(st.down){down=assign[j++];if(st.t){G2.trumpCard=down;G2.trump=down.s;}}
+        return {up:st.up,down,t:st.t};
+      });
+    }
+    return G2;
+  }
+  function rollout(G2,team){
+    for(let g=0;g<200;g++){
+      if(G2.trick.length===G2.n){if(collect(G2))break;continue;}
+      const s=G2.turn;
+      if(canCall(G2,s))reveal(G2,s,false);
+      play(G2,s,aiChoose(G2,s));
+    }
+    const r=result(G2),o=1-team;
+    const pts=r.win===team?r.pts:(r.win>=0?-r.pts:0);
+    return pts+0.35*(G2.tens[team].length-G2.tens[o].length)+0.02*(G2.tricksWon[team]-G2.tricksWon[o]);
+  }
+  function pimcStart(G,seat){
+    const known=new Set(G.played);
+    for(const s of G.seats)exposed(G,s).forEach(c=>known.add(c.id));
+    const L=legal(G,seat);
+    return {seat,team:teamOf(G,seat),L,pool:makeDeck().filter(c=>!known.has(c.id)),sum:L.map(()=>0),n:0};
+  }
+  function pimcSample(G,P){
+    const assign=shuffle(P.pool.slice());
+    for(let i=0;i<P.L.length;i++){
+      const G2=cloneSim(G,assign);
+      play(G2,P.seat,P.L[i]);
+      P.sum[i]+=rollout(G2,P.team);
+    }
+    P.n++;
+  }
+  function pimcBest(P){
+    let bi=0;
+    for(let i=1;i<P.L.length;i++)if(P.sum[i]>P.sum[bi])bi=i;
+    return P.L[bi];
   }
   function aiChoose(G,seat){
     const L=legal(G,seat);
@@ -485,12 +569,12 @@ const E=(function(){
       flipped:G.flipped,
       trick:G.trick,winSeat:G.winSeat,lastPlayed:G.lastPlayed,tens:G.tens,tricksWon:G.tricksWon,
       note:G.note,res:G.res,matchOver:G.matchOver,sweep:G.sweep,
-      legal:(G.phase==='play'&&G.turn===me)?legal(G,me).map(c=>c.id):[],
-      canCall:canCall(G,me)
+      legal:(G.phase==='play'&&G.turn===me&&!G.spin)?legal(G,me).map(c=>c.id):[],
+      spin:G.spin?{seat:G.spin.seat,stage:G.spin.stage}:null
     };
     return Object.assign(v,extra||{});
   }
-  return {SUITS,makeDeck,shuffle,teamOf,nextSeat,newGame,deal,legal,canCall,reveal,beats,trickWinner,play,collect,result,aiChoose,aiWantsCall,makeView,unseenHigher,exposed};
+  return {SUITS,makeDeck,shuffle,teamOf,nextSeat,newGame,deal,legal,canCall,reveal,beats,trickWinner,play,collect,result,aiChoose,pimcStart,pimcSample,pimcBest,makeView,unseenHigher,exposed};
 })();
 // ==ENGINE END==
 
@@ -512,7 +596,7 @@ const ICE={iceServers:[
 const ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const genCode=()=>Array.from({length:5},()=>ALPHA[Math.floor(Math.random()*ALPHA.length)]).join('');
 
-let pending=false,role=null,solo=false,peer=null,conn=null,G=null,V=null,roomCode='',myName='',cfg={n:4,target:5},tok=0,guestOnline=false,discMsg=null;
+let SHOWN=false,pending=false,role=null,solo=false,peer=null,conn=null,G=null,V=null,roomCode='',myName='',cfg={n:4,target:5,hard:true},tok=0,guestOnline=false,discMsg=null;
 
 try{myName=localStorage.getItem('mendikot.name')||'';}catch(e){}
 $('nameIn').value=myName;
@@ -531,7 +615,7 @@ function getName(required){
 function startSolo(){
   if(!getName(false))return;
   role='host';solo=true;roomCode='';
-  cfg.n=+document.querySelector('input[name=smode]:checked').value;cfg.target=+$('stgt').value;
+  cfg.n=+document.querySelector('input[name=smode]:checked').value;cfg.target=+$('stgt').value;cfg.hard=$('sdiff').value==='hard';
   G=E.newGame(cfg.n,cfg.target);
   G.names=cfg.n===4?[myName,'East','North','West']:[myName,'','Computer',''];
   startRound();
@@ -577,7 +661,6 @@ function onHostData(m){
   }
   if(!G)return;
   if(m.t==='play')humanPlay(2,m.id);
-  else if(m.t==='call')humanCall(2);
   else if(m.t==='next')nextRound();
 }
 function isBot(seat){return seat!==0&&!(!solo&&seat===2);}
@@ -603,20 +686,41 @@ function nextRound(){
   startRound();
 }
 function humanPlay(seat,id){
-  if(!G||G.phase!=='play'||G.turn!==seat)return;
+  if(!G||G.phase!=='play'||G.turn!==seat||G.spin)return;
   const c=E.exposed(G,seat).find(x=>x.id===id);
   if(!c||!E.legal(G,seat).some(x=>x.id===id))return;
   E.play(G,seat,c);
   pushState();tick();
 }
-function humanCall(seat){
-  if(!G||!E.canCall(G,seat))return;
-  E.reveal(G,seat,false);
-  pushState();
+function startSpin(seat){
+  const my=tok;
+  G.spin={seat,stage:'spin'};pushState();
+  setTimeout(()=>{
+    if(my!==tok)return;
+    E.reveal(G,seat,false);G.spin.stage='land';pushState();
+    setTimeout(()=>{
+      if(my!==tok)return;
+      G.spin=null;pushState();tick();
+    },D(3500));
+  },D(2200));
+}
+function chooseBot(seat,cb){
+  const my=tok;
+  const L=E.legal(G,seat);
+  if(L.length===1){cb(L[0]);return;}
+  if(G.n===2&&cfg.hard){
+    const P=E.pimcStart(G,seat),t0=Date.now(),budget=D(900),maxS=300;
+    (function loop(){
+      if(my!==tok)return;
+      const end=Date.now()+20;
+      do{E.pimcSample(G,P);}while(Date.now()<end&&P.n<maxS);
+      if(Date.now()-t0<budget&&P.n<maxS)setTimeout(loop,0);else cb(E.pimcBest(P));
+    })();
+  }else cb(E.aiChoose(G,seat));
 }
 function tick(){
   const my=tok;
-  if(!G||G.phase!=='play')return;
+  if(!G||G.phase!=='play'||G.spin)return;
   if(G.trick.length===G.n){
     setTimeout(()=>{
       if(my!==tok)return;
@@ -627,21 +731,19 @@ function tick(){
         if(over){endRound();return;}
         pushState();tick();
       },D(380));
-    },D(1250));
+    },D(1900));
     return;
   }
   const seat=G.turn;
+  if(E.canCall(G,seat)){startSpin(seat);return;}   // no card of the led suit: trump opens
   if(isBot(seat)){
     setTimeout(()=>{
       if(my!==tok||G.turn!==seat)return;
-      let delay=0;
-      if(E.canCall(G,seat)&&E.aiWantsCall(G,seat)){E.reveal(G,seat,false);pushState();delay=D(1000);}
-      setTimeout(()=>{
-        if(my!==tok)return;
-        const c=E.aiChoose(G,seat);
+      chooseBot(seat,c=>{
+        if(my!==tok||G.turn!==seat)return;
         E.play(G,seat,c);pushState();tick();
-      },delay);
-    },D(700));
+      });
+    },D(500));
   }
 }
 function endRound(){
@@ -701,7 +803,7 @@ function cardHTML(c,cls){
 }
 function backHTML(cls){return `<div class="card back ${cls||''}"></div>`;}
 function sortHand(h){
-  const order=V.trump?[V.trump,...E.SUITS.filter(s=>s!==V.trump)]:E.SUITS;
+  const order=SHOWN?[V.trump,...E.SUITS.filter(s=>s!==V.trump)]:E.SUITS;
   return h.slice().sort((a,b)=>order.indexOf(a.s)-order.indexOf(b.s)||b.r-a.r);
 }
 function seatBlock(seat,kind){
@@ -712,7 +814,7 @@ function seatBlock(seat,kind){
 }
 function stackHTML(st,mine,myTurn){
   if(!st.up&&!st.d)return '<div class="stk empty"></div>';
-  const trumpSlot=st.t&&!st.up;
+  const trumpSlot=st.t&&(!st.up||!SHOWN);
   let h=`<div class="stk${st.t?' ts':''}">`;
   if(trumpSlot)h+=backHTML('');
   else{
@@ -733,9 +835,10 @@ function stacksBlock(seat,mine){
 }
 function statusHTML(){
   if(V.phase==='roundEnd')return 'Round finished.';
+  if(V.spin){const led=V.trick[0]?V.trick[0].card.s:null;return `<b>${V.spin.seat===V.me?'You have':V.names[V.spin.seat]+' has'}</b> no ${led?SYM[led]:'card of that suit'} — opening the trump card…`;}
   let s='';
   const n=V.note;
-  if(n&&n.k==='call')s+=`<b>${n.seat===V.me?'You':V.names[n.seat]}</b> opened the trump — it's <b>${SYM[V.trump]} ${SNAME[V.trump]}</b>! `;
+  if(n&&n.k==='call')s+=`The trump card is open — it's <b>${SYM[V.trump]} ${SNAME[V.trump]}</b>! `;
   else if(n&&n.k==='auto')s+=`The trump card is now open — it's <b>${SYM[V.trump]} ${SNAME[V.trump]}</b>. `;
   if(V.winSeat!=null){
     const t=V.trick.filter(e=>e.card.r===10).map(e=>'10'+SYM[e.card.s]);
@@ -746,8 +849,7 @@ function statusHTML(){
     if(V.trick.length===0)s+='Your turn — lead a card.';
     else{
       const led=V.trick[0].card.s;
-      if(V.canCall)s+=`You have no <b>${SYM[led]}</b>. Open the trump, or just discard.`;
-      else s+=`Your turn — follow <b>${SYM[led]}</b> if you can.`;
+      s+=`Your turn — follow <b>${SYM[led]}</b> if you can.`;
     }
   }else if(V.turn!=null){
     s+=`Waiting for <b>${V.names[V.turn]}</b>…`;
@@ -758,7 +860,7 @@ function renderAll(){
   if(!V)return;
   pending=false;
   $('lobby').classList.add('hidden');$('game').classList.remove('hidden');
-  render();
+  render();updateSpin();checkFx();
 }
 function render(){
   const mine=myTeam(),theirs=1-mine;
@@ -774,15 +876,16 @@ function render(){
   if(!V.isHost&&discMsg)bm=discMsg+' Reload this page and rejoin with the same code.';
   b.classList.toggle('hidden',!bm);if(bm)b.textContent=bm;
 
+  SHOWN=V.revealed&&!(V.spin&&V.spin.stage==='land');
   let trumpHTML;
-  if(V.revealed){
+  if(SHOWN){
     const col=isRed(V.trump)?'red':'blk';
     const by=V.revealedBy==null?'opened automatically':'opened by '+(V.revealedBy===V.me?'you':V.names[V.revealedBy]);
     trumpHTML=`<div class="trumpbox"><div class="big ${col}">${SYM[V.trump]}</div><div class="txt">Trump<br><b>${SNAME[V.trump]}</b><br><span style="opacity:.7">${by}</span></div>${cardHTML(V.trumpCard,'mini tinfo')}</div>`;
   }else{
     const owner=V.dealer===V.me?'your':V.names[V.dealer]+"'s";
     const where=V.n===4?`${owner} last card, set aside`:`${owner} 13th face-down card`;
-    trumpHTML=`<div class="trumpbox"><div class="big q">?</div><div class="txt">Trump <b>hidden</b><br><span style="opacity:.7">${where}</span></div>${backHTML('mini tinfo')}</div>`;
+    trumpHTML=`<div class="trumpbox"><div class="big q">?</div><div class="txt">Trump <b>hidden</b><br><span style="opacity:.7">${where}</span><br><span style="opacity:.7">opens when someone can't follow suit</span></div>${backHTML('mini tinfo')}</div>`;
   }
   let tens='';
   for(const t of [mine,theirs]){
@@ -812,14 +915,14 @@ function render(){
   });
   const cen=$('center');
   cen.className='center'+(V.sweep&&V.winSeat!=null?' sweep-'+dirOf(V.winSeat):'');
-  cen.innerHTML=`<div class="hub">${V.trump?SYM[V.trump]:'?'}</div><div class="slot sN">${slots.N}</div><div class="slot sW">${slots.W}</div><div class="slot sE">${slots.E}</div><div class="slot sS">${slots.S}</div>`;
+  cen.innerHTML=`<div class="hub">${SHOWN?SYM[V.trump]:'?'}</div><div class="slot sN">${slots.N}</div><div class="slot sW">${slots.W}</div><div class="slot sE">${slots.E}</div><div class="slot sS">${slots.S}</div>`;
 
   const act=myTurn?'active':'';
   const dd=V.dealer===me?'<span class="dchip" title="Dealer">D</span>':'';
-  const call=V.canCall?`<div id="callRow"><button class="btn callbtn" id="callBtn">🂠 Open trump card</button></div>`:'';
+  const call='';
   let handHTML;
   if(V.n===4){
-    const hh=sortHand(V.hand).map(c=>{
+    const hh=sortHand(V.hand.filter(c=>SHOWN||!(V.trumpCard&&c.id===V.trumpCard.id))).map(c=>{
       const ok=myTurn&&V.legal.includes(c.id);
       const cls=myTurn?(ok?'playable':'dim'):'';
       return cardHTML(c,cls).replace('<div class="card','<div tabindex="'+(ok?0:-1)+'" class="card');
@@ -829,7 +932,6 @@ function render(){
     handHTML=`<div class="stacks" id="hand">${stacksBlock(me,true)}</div>`;
   }
   $('south').innerHTML=`<div class="slabel ${act}">${myName||'You'}${dd}</div>${call}${handHTML}`;
-  const cb=$('callBtn');if(cb)cb.onclick=onCall;
 
   $('status').innerHTML=statusHTML();
   layoutFans();
@@ -858,6 +960,82 @@ function renderOverlay(){
   };
 }
 
+/* ---- trump wheel ---- */
+let spinStage=null;
+function curAngle(el){
+  const m=(window.getComputedStyle(el).transform||'').match(/matrix\(([^)]+)\)/);
+  if(!m)return 0;
+  const v=m[1].split(',').map(Number);
+  return Math.atan2(v[1],v[0])*180/Math.PI;
+}
+function updateSpin(){
+  const w=$('wheelWrap'),disc=$('disc'),sp=V.spin;
+  if(!sp){if(spinStage){w.classList.remove('show','spinning','landed');spinStage=null;}return;}
+  const led=V.trick[0]?V.trick[0].card.s:null;
+  if(!spinStage){
+    disc.style.transition='none';disc.style.transform='';disc.style.animation='';
+    w.classList.add('show','spinning');w.classList.remove('landed');
+    $('wheelMsg').innerHTML=`<b>${sp.seat===V.me?'You have':V.names[sp.seat]+' has'}</b> no ${led?SYM[led]:'card of that suit'}<br>Opening the trump card…`;
+    spinStage='spin';
+  }
+  if(sp.stage==='land'&&spinStage!=='land'&&V.trump){
+    spinStage='land';
+    const T=V.trump;
+    let cur=curAngle(disc);if(cur<0)cur+=360;
+    w.classList.remove('spinning');
+    disc.style.animation='none';disc.style.transition='none';disc.style.transform='rotate('+cur+'deg)';
+    void disc.offsetWidth;
+    const k=E.SUITS.indexOf(T),jit=(Math.random()-.5)*44;
+    const fin=Math.ceil(cur/360)*360+1080+((360-k*90)%360)+jit;
+    disc.style.transition='transform 2.7s cubic-bezier(.12,.62,.18,1)';
+    disc.style.transform='rotate('+fin+'deg)';
+    setTimeout(()=>{
+      if(spinStage!=='land')return;
+      $('wheelMsg').innerHTML=`The trump is<br><span class="tsuit ${isRed(T)?'red':''}">${SYM[T]}</span> <b>${SNAME[T]}</b>`;
+      w.classList.add('landed');
+    },2800);
+  }
+}
+
+/* ---- celebration when a 10 is captured ---- */
+let fxKey=null;
+function checkFx(){
+  if(V.winSeat==null)return;
+  const key=V.round+':'+V.tricksWon[0]+':'+V.tricksWon[1];
+  if(key===fxKey)return;fxKey=key;
+  const suits=V.trick.filter(e=>e.card.r===10).map(e=>e.card.s);
+  if(!suits.length)return;
+  const tw=V.n===4?V.winSeat%2:(V.winSeat===0?0:1);
+  celebrate(suits,tw===myTeam(),V.winSeat);
+}
+function celebrate(suits,mine,winSeat){
+  const fx=$('fx'),made=[];
+  const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const who=mine?(winSeat===V.me?'You captured':V.names[winSeat]+' captured'):V.names[winSeat]+' took';
+  const big=document.createElement('div');big.className='fxbig'+(mine?'':' theirs');
+  big.innerHTML=suits.map(s=>`<span class="${isRed(s)?'r':'b'}">${SYM[s]}</span>`).join('')+`<div class="fxt">${who} ${suits.map(s=>'10'+SYM[s]).join(' & ')}!</div>`;
+  fx.appendChild(big);made.push(big);
+  const mk=(s,cls)=>{
+    const p=document.createElement('span');p.className='fxp'+cls;p.textContent=SYM[s];
+    const ang=Math.random()*Math.PI*2,dist=22+Math.random()*52;
+    p.style.setProperty('--dx',(Math.cos(ang)*dist)+'vw');
+    p.style.setProperty('--dy',(Math.sin(ang)*dist*.9)+'vh');
+    p.style.setProperty('--rot',(Math.random()*720-360)+'deg');
+    p.style.setProperty('--fs',(22+Math.random()*44)+'px');
+    p.style.setProperty('--dur',(1.4+Math.random()*1.3)+'s');
+    p.style.setProperty('--lx',(Math.random()*100)+'vw');
+    p.style.animationDelay=(Math.random()*(cls===' rain'?.9:.35))+'s';
+    p.style.color=isRed(s)?'#ff4d5e':'#e6efff';
+    fx.appendChild(p);made.push(p);
+  };
+  suits.forEach(s=>{
+    const n=reduce?8:(mine?34:12);
+    for(let i=0;i<n;i++)mk(s,mine?'':' sad');
+    if(mine&&!reduce)for(let i=0;i<24;i++)mk(s,' rain');
+  });
+  setTimeout(()=>made.forEach(e=>e.remove()),4500);
+}
+
 function layoutFans(){
   document.querySelectorAll('.fan-h').forEach(f=>{
     const cs=f.children,n=cs.length;
@@ -873,10 +1051,6 @@ function layoutFans(){
 }
 window.addEventListener('resize',layoutFans);
 
-function onCall(){
-  if(!V||!V.canCall)return;
-  if(role==='host')humanCall(0);else sendHost({t:'call'});
-}
 function onHandClick(ev){
   const el=ev.target.closest('.card.playable');
   if(!el||!V||V.turn!==V.me||V.phase!=='play')return;
@@ -888,6 +1062,19 @@ function onHandClick(ev){
 $('south').addEventListener('click',onHandClick);
 $('south').addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();onHandClick(ev);}});
 
+$('pvWheel').onclick=()=>{
+  if(spinStage)return;
+  const keep=V;
+  V={spin:{seat:0,stage:'spin'},trick:[{card:{s:['S','H','C','D'][Math.floor(Math.random()*4)]}}],names:['You'],me:0,trump:null};
+  updateSpin();
+  setTimeout(()=>{V.trump=['S','H','C','D'][Math.floor(Math.random()*4)];V.spin={seat:0,stage:'land'};updateSpin();},2200);
+  setTimeout(()=>{V.spin=null;updateSpin();V=keep;},6000);
+};
+$('pvTen').onclick=()=>{
+  const keep=V;V={me:0,names:['You']};
+  const s=['S','H','C','D'][Math.floor(Math.random()*4)];
+  celebrate([s],true,0);V=keep;
+};
 $('soloBtn').onclick=startSolo;
 $('createBtn').onclick=createGame;
 $('joinBtn').onclick=joinGame;
